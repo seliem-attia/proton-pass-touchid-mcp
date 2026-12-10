@@ -242,6 +242,12 @@ async function gateSecret(t, reason) {
 }
 
 const ok = (text) => ({ content: [{ type: "text", text }] });
+// The field-name checks catch "totp"/"totp_uri"; a TOTP-typed custom field can carry any name
+// ("2FA", "Authenticator"). Its value is an otpauth:// URI, i.e. the seed: never hand that back.
+const refuseSeed = (out) => {
+  if (/otpauth(-migration)?:\/\//i.test(out)) throw new Error("This field holds a TOTP seed (otpauth:// URI); it is only available as a code via pass_get_totp.");
+  return out;
+};
 const fail = (e) => ({ content: [{ type: "text", text: "Error: " + (e?.message || String(e)) }], isError: true });
 
 const zReason = z.string().min(3).max(300);
@@ -395,7 +401,7 @@ tool(
       const approval = await gateSecret(t, reason);
       const args = ["item", "view", `--share-id=${t.share_id}`, `--item-id=${t.id}`];
       args.push(`--field=${t.field}`);
-      const out = await runPass(args, { agentReason: reason });
+      const out = refuseSeed(await runPass(args, { agentReason: reason }));
       approvedSecrets.add(approval);
       return ok(out);
     } catch (e) { return fail(e); }
@@ -502,7 +508,7 @@ tool(
       const tpl = path.join(tmpDir, "template.tpl");
       await writeFile(tpl, rewritten, { mode: 0o600 });
       if (!dst) {
-        const out = await runPass(["inject", "-i", tpl], { agentReason: reason });
+        const out = refuseSeed(await runPass(["inject", "-i", tpl], { agentReason: reason }));
         approvedSecrets.add(approval);
         return ok(out);
       }

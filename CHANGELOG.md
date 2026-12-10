@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **TOTP seeds in custom-named fields.** `pass_get_item` and `pass_inject` without `outFile` now refuse a value that is an `otpauth://` URI. The field-name checks only knew `totp` and `totp_uri`; a TOTP-typed custom field can carry any name.
+
 ## 2.2.1 — 2026-09-25
 
 - **Fix: login-password prompts after an update.** The keychain entries trust the helper by its ad-hoc code signature, which changes with every build. `install.sh` now rebuilds the helper only when its source changed. After a rebuild it re-binds the existing entries to the new build (new `pass-keychain rebind`, safe order: copy → delete → re-add), so later reads need Touch ID only.

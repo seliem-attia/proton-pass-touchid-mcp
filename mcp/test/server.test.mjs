@@ -221,6 +221,18 @@ test("pass:// query strings are refused (?totp=uri returns the seed)", async () 
   assert.equal(authPrompts().length, 0);
 });
 
+test("TOTP seed in a custom-named field is never returned into the conversation", async () => {
+  const r = await call("pass_get_item", { reason: "login", item: "GitHub", field: "2FA" });
+  assert.equal(r.isError, true);
+  assert.doesNotMatch(r.text, /SEED|otpauth:\/\/totp/);
+  assert.match(r.text, /pass_get_totp/);
+  const tpl = path.join(dir, "seed.tpl");
+  writeFileSync(tpl, "X={{ pass://AI Secrets/GitHub/2FA }}\n");
+  const t = await call("pass_inject", { reason: "render env", inFile: tpl });
+  assert.equal(t.isError, true);
+  assert.doesNotMatch(t.text, /SEED|otpauth:\/\/totp/);
+});
+
 test("inject: references hidden with Unicode whitespace (NEL) are refused", async () => {
   const tpl = path.join(dir, "nel.tpl"), out = path.join(dir, "nel.env");
   writeFileSync(tpl, "A={{ pass://AI Secrets/GitHub/password }}\nB={{\u0085pass://Other/Prod DB/password}}\nC={{\u00a0pass://Other/Prod DB/password\u2003}}\n");

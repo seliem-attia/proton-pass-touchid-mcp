@@ -23,7 +23,7 @@ instead. You will get an answer within a few days.
 | Overwriting arbitrary files through `pass_inject` | Symlinks and non-regular files are refused; existing files need `overwrite: true`, which is shown in the dialog |
 | Option injection into `pass-cli` | `execFile` without a shell; values passed as `--flag=value`; `pass://` references validated |
 | Secret values in error messages or listings | Errors never contain stdout, and stderr only when it matches a value-free message class; listings are projected onto a field whitelist |
-| TOTP seed exfiltration | Only numeric codes are returned (`pass_get_totp`); TOTP fields, whole-item reads and `?totp=uri` references are refused |
+| TOTP seed exfiltration | Only numeric codes are returned (`pass_get_totp`); TOTP fields, whole-item reads and `?totp=uri` references are refused. A value that is an `otpauth://` URI is never returned into the conversation, whatever its field is called (rendering to a file with `pass_inject` + `outFile` is not covered by this check) |
 | Template references hidden from the dialog (e.g. with U+0085 whitespace that only pass-cli's regex treats as space) | The parser mirrors pass-cli's Unicode whitespace, and any leftover `{{ … pass:// … }}` after canonicalization rejects the template; max 10 secrets so all are listed |
 | Inherited credentials / env overrides from the MCP client | Child processes get a minimal environment |
 | Stacked or racing dialogs | Tool calls are serialized; every subprocess and dialog has a timeout |
