@@ -54,7 +54,9 @@ else if (cmd === "item" && sub === "list") {
   if (!it) { console.error("Error: item not found"); process.exit(1); }
   if (it.id === "I4") { out(`SECRET_${it.id}_password`); console.error("Error: boom"); process.exit(1); }
   const field = opt("field");
-  if (field) out(`SECRET_${it.id}_${field}`);
+  // A TOTP-typed custom field under a name the field-name checks cannot know.
+  if (field === "2FA") out("otpauth://totp/x?secret=SEED");
+  else if (field) out(`SECRET_${it.id}_${field}`);
   else if (opt("output") === "json" && it.id === "I6") out(JSON.stringify({ item: { title: it.title, content: { content: { Custom: { sections: [{ section_name: "Prod", section_fields: [{ name: "token", content: { Hidden: "SECRET_I6_Prod.token" } }] }] } }, extra_fields: [] } } }));
   else if (opt("output") === "json") out(JSON.stringify({ item: { title: it.title, content: { content: { Login: { username: `SECRET_${it.id}_username`, password: `SECRET_${it.id}_password`, totp_uri: "otpauth://totp/x?secret=SEED" } }, extra_fields: [{ name: "api_key", content: { Hidden: `SECRET_${it.id}_api_key` } }] } } }));
   else out(`- Title: ${it.title}\npassword: SECRET_${it.id}_password`);
@@ -68,7 +70,7 @@ else if (cmd === "item" && sub === "list") {
     const v = VAULTS.find((x) => x.share_id === share || x.name === share);
     const it = v && (ITEMS[v.share_id] || []).find((i) => i.id === item || i.title === item);
     if (!it) { console.error(`Error: Invalid secret reference: ${u}`); process.exit(1); }
-    return `SECRET_${it.id}_${field}`;
+    return field === "2FA" ? "otpauth://totp/x?secret=SEED" : `SECRET_${it.id}_${field}`;
   });
   const o = args.indexOf("-o");
   if (o >= 0) writeFileSync(args[o + 1], rendered, { mode: 0o644 }); else process.stdout.write(rendered);
